@@ -37,6 +37,9 @@ dialog::backdrop{background:#000a}
 #admin{width:min(95vw,560px);max-height:88vh}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:8px;border:1px solid var(--sky);border-radius:12px}
 .row input{max-width:none;flex:1 1 130px}
+#extra{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:40px}
+#extra button{width:140px;padding:10px;border-radius:16px;background:var(--card);color:var(--ink);border:2px solid var(--sky)}
+.cert{border:6px double var(--gold);border-radius:16px;padding:14px}
 </style>
 </head>
 <body>
@@ -52,6 +55,12 @@ dialog::backdrop{background:#000a}
 </header>
 <div id="grid"></div>
 <button class="btn" id="games">🎮 جميع الألعاب التعليمية</button>
+<div id="extra">
+<button data-p="how">❓ كيف أستخدمها؟</button>
+<button data-p="tips">💡 نصائح للمراجعة</button>
+<button data-p="privacy">🔒 الخصوصية</button>
+<button data-p="cert">🏆 شهادتي</button>
+</div>
 </main>
 <dialog id="dlg"></dialog>
 <button id="gear" aria-label="لوحة المعلم">⚙️</button>
@@ -157,6 +166,24 @@ function panel(){
     draw();A.close();
   };
 }
+
+// التعليمات والنصائح والخصوصية والشهادة
+const PAGES={
+  how:["كيف أستخدمها؟",["اكتب اسمك في الأعلى.","اختر الدرس وشاهد المقطع.","امنح نفسك النجوم، ثم العب."]],
+  tips:["نصائح للمراجعة",["شاهد المقطع في مكان هادئ.","لخّص ما فهمته بجملتين.","أعد الدرس الذي حصلت فيه على نجمة واحدة."]],
+  privacy:["الخصوصية",["اسمك ونجومك تُحفظ على هذا الجهاز فقط، ولا تُرسل إلى المعلم.","المقاطع والألعاب والخطوط من مواقع خارجية لها سياساتها الخاصة."]]
+};
+function certificate(){
+  const n=$("name").value.trim(),max=LESSONS.length*3,sum=LESSONS.reduce((a,l)=>a+(data[l.id]||0),0);
+  if(!n)return"<h2>شهادتي</h2><p>اكتب اسمك أولًا.</p>";
+  if(!max||sum<max)return"<h2>شهادتي</h2><p>جمعت "+sum+" من "+max+" نجمة. اجمع كل النجوم لتظهر شهادتك.</p>";
+  return'<div class="cert"><h2>🏆 شهادة إنجاز</h2><p>'+esc(SCHOOL.replace("🏫 ",""))+'</p><p>تُمنح للطالب</p><h2>'+esc(n)+'</h2><p>لإتمامه مراجعة جميع الدروس وجمع '+max+' نجمة</p><p>'+esc(TEACHER)+'</p></div><p>صوّر الشهادة وأرسلها لمعلمك.</p>';
+}
+document.querySelectorAll("#extra button").forEach(b=>b.onclick=()=>{
+  const p=PAGES[b.dataset.p];
+  $("dlg").innerHTML=(p?"<h2>"+p[0]+"</h2>"+p[1].map(t=>"<p>"+t+"</p>").join(""):certificate())+CLOSE;
+  $("dlg").showModal();
+});
 </script>
 </body>
 </html>
