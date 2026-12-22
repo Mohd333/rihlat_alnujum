@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رحلة النجوم في لغتي</title>
+<meta name="claude:search" content="واجهة مراجعة اللغة العربية للصف الخامس. يكتب الطالب اسمه، ويشاهد مقاطع الدروس الثلاثة عشر، ويمنح نفسه نجومًا، ويفتح الألعاب التعليمية.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f5;--card:#fff;--ink:#14343b;--sky:#0f4c5c;--on:#fff;--gold:#f5b301;--coral:#e4572e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c2229;--card:#15333c;--ink:#e8f4f2;--sky:#1a5d6e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c2229;--card:#15333c;--ink:#e8f4f2;--sky:#1a5d6e}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.7 'Baloo Bhaijaan 2',Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:16px;text-align:center}
+#name{display:block;margin:0 auto 8px;text-align:center}
+#grid.center,#grid{justify-content:center}
+header{background:var(--sky);color:var(--on);border-radius:28px;padding:22px}
+h1{font:400 clamp(30px,8vw,48px)/1.4 'Baloo Bhaijaan 2',Tahoma,sans-serif;margin:6px 0}
+input{font:inherit;width:100%;max-width:320px;padding:8px 14px;border-radius:12px;border:2px solid var(--gold);background:var(--card);color:var(--ink)}
+.total{font:400 26px 'Baloo Bhaijaan 2',sans-serif;color:var(--gold)}
+progress{width:100%;height:14px;accent-color:var(--gold)}
+#grid{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+button,.btn{font:inherit;font-weight:800;cursor:pointer;border:0;text-decoration:none;text-align:center}
+.lesson{width:140px;background:var(--card);color:var(--ink);border-radius:20px;padding:12px;border-bottom:6px solid var(--sky)}
+.lesson.done{border-color:var(--gold)}
+.lesson b{display:block;font:400 34px 'Baloo Bhaijaan 2',sans-serif}
+.lesson span{color:var(--gold);font-size:22px}
+.btn{display:block;width:100%;background:var(--coral);color:#fff;border-radius:16px;padding:12px;margin:8px 0}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--ink);width:min(92vw,400px);text-align:center}
+dialog::backdrop{background:#000a}
+.stars button{background:none;font-size:52px;color:var(--gold)}
+.close{background:none;color:var(--ink);text-decoration:underline}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#gear{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:none;font-size:22px;opacity:.5}
+#admin{width:min(95vw,560px);max-height:88vh}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:8px;border:1px solid var(--sky);border-radius:12px}
+.row input{max-width:none;flex:1 1 130px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div id="school"></div>
+  <div id="teacher"></div>
+  <h1>رحلة النجوم في لغتي</h1>
+  <p id="hello">اكتب اسمك لتبدأ الرحلة</p>
+  <input id="name" placeholder="اسمك هنا" aria-label="اسم الطالب">
+  <div class="total" id="total"></div>
+  <progress id="bar" max="39" value="0"></progress>
+</header>
+<div id="grid"></div>
+<button class="btn" id="games">🎮 جميع الألعاب التعليمية</button>
+</main>
+<dialog id="dlg"></dialog>
+<button id="gear" aria-label="لوحة المعلم">⚙️</button>
+<dialog id="admin"></dialog>
+<script>
+// ===== يعدّل المعلم هذا الجزء فقط =====
+const SCHOOL="🏫 مدرسة حنين الابتدائية | لغتي، الصف الخامس";
+const TEACHER="معلم المادة: أ. سليمان المغشي";
+const PASS="1234"; // رمز لوحة المعلم، غيّره
+let LESSONS=Array.from({length:13},(_,i)=>({id:i,title:"الدرس "+(i+1),url:""}));
+let GAMES=[1,2,3].map(n=>({title:"لعبة الدرس "+n,url:""}));
+let updated=0;
+// =====================================
+const $=id=>document.getElementById(id);
+let data={};
+const key=()=>"stars:"+$("name").value.trim();
+function load(){try{data=JSON.parse(localStorage.getItem(key()))||{}}catch(e){data={}}draw()}
+function save(){try{localStorage.setItem(key(),JSON.stringify(data));localStorage.setItem("last",$("name").value)}catch(e){}}
+function draw(){
+  const n=$("name").value.trim();
+  $("hello").textContent=n?"أهلًا يا "+n+"! اختر درسك":"اكتب اسمك لتبدأ الرحلة";
+  const sum=LESSONS.reduce((a,l)=>a+(data[l.id]||0),0);
+  $("total").textContent="★ "+sum+" من "+LESSONS.length*3;
+  $("bar").max=LESSONS.length*3;$("bar").value=sum;
+  $("grid").innerHTML="";
+  LESSONS.forEach((l,i)=>{
+    const s=data[l.id]||0,b=document.createElement("button");
+    b.className="lesson"+(s?" done":"");
+    b.innerHTML="<b>"+(i+1)+"</b>"+esc(l.title)+"<br><span>"+"★".repeat(s)+"☆".repeat(3-s)+"</span>";
+    b.onclick=()=>openLesson(i);
+    $("grid").append(b);
+  });
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const link=(url,text)=>/^https?:\/\//i.test(url)?'<a class="btn" target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(text)+'</a>':'<p>'+esc(text)+' (سيضاف الرابط قريبًا)</p>';
+const CLOSE='<form method="dialog"><button class="close">إغلاق</button></form>';
+function openLesson(i){
+  $("dlg").innerHTML="<h2>"+esc(LESSONS[i].title)+"</h2>"+link(LESSONS[i].url,"▶ شاهد المقطع")+
+    '<p>بعد المشاهدة، كم نجمة تستحق؟</p><div class="stars"></div><p id="cheer" aria-live="polite"></p>'+CLOSE;
+  const box=$("dlg").querySelector(".stars");
+  [1,2,3].forEach(n=>{
+    const b=document.createElement("button");
+    b.setAttribute("aria-label",n+" من 3 نجوم");
+    b.textContent=n<=(data[LESSONS[i].id]||0)?"★":"☆";
+    b.onclick=()=>{
+      data[LESSONS[i].id]=n;save();draw();
+      [...box.children].forEach((c,j)=>c.textContent=j<n?"★":"☆");
+      $("cheer").textContent=["بداية جيدة، شاهد المقطع مرة أخرى","أحسنت! أنت تتقدم","رائع! أنت نجم 🌟"][n-1];
+    };
+    box.append(b);
+  });
+  $("dlg").showModal();
+}
+$("games").onclick=()=>{
+  $("dlg").innerHTML="<h2>الألعاب التعليمية</h2>"+GAMES.map(g=>link(g.url,"🎮 "+g.title)).join("")+CLOSE;
+  $("dlg").showModal();
+};
+$("school").textContent=SCHOOL;
+$("teacher").textContent=TEACHER;
+try{$("name").value=localStorage.getItem("last")||""}catch(e){}
+$("name").onchange=()=>{load();save()};
+load();
+
+// تحميل الروابط المرفوعة على GitHub
+function apply(d){if(d&&d.lessons&&d.games&&d.updated>updated){LESSONS=d.lessons;GAMES=d.games;updated=d.updated;draw()}}
+fetch("data.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(apply).catch(()=>{}).finally(()=>{
+  try{apply(JSON.parse(localStorage.getItem("draft")))}catch(e){}
+});
+
+// لوحة المعلم: ثلاث ضغطات على الترس
+let taps=[];
+const A=$("admin");
+$("gear").onclick=()=>{
+  const t=Date.now();taps=taps.filter(x=>t-x<1500).concat(t);
+  if(taps.length<3)return;
+  taps=[];
+  A.innerHTML='<h2>لوحة المعلم</h2><input id="pw" type="password" inputmode="numeric" placeholder="رمز المرور"><p id="msg"></p><button class="btn" id="go">دخول</button><button class="close" id="x">إغلاق</button>';
+  A.showModal();
+  $("x").onclick=()=>A.close();
+  $("go").onclick=()=>$("pw").value===PASS?panel():$("msg").textContent="الرمز غير صحيح";
+  $("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+};
+function row(box,item){
+  const d=document.createElement("div");d.className="row";d.item=item;
+  d.innerHTML='<input placeholder="الاسم" value="'+esc(item.title)+'"><input placeholder="الرابط https://" dir="ltr" value="'+esc(item.url)+'"><button class="close">حذف</button>';
+  d.querySelector("button").onclick=()=>d.remove();
+  box.append(d);
+}
+const read=box=>[...box.children].map(d=>{const [t,u]=d.querySelectorAll("input");return{...d.item,title:t.value.trim(),url:u.value.trim()}});
+function panel(){
+  A.innerHTML='<h2>الدروس</h2><div id="L"></div><button class="close" id="al">+ إضافة درس</button><h2>الألعاب</h2><div id="G"></div><button class="close" id="ag">+ إضافة لعبة</button><button class="btn" id="ok">حفظ وإغلاق</button><button class="close" id="x">إغلاق دون حفظ</button>';
+  LESSONS.forEach(l=>row($("L"),l));GAMES.forEach(g=>row($("G"),g));
+  $("al").onclick=()=>row($("L"),{id:Date.now(),title:"",url:""});
+  $("ag").onclick=()=>row($("G"),{title:"",url:""});
+  $("x").onclick=()=>A.close();
+  $("ok").onclick=()=>{
+    LESSONS=read($("L"));GAMES=read($("G"));updated=Date.now();
+    const json=JSON.stringify({updated,lessons:LESSONS,games:GAMES},null,1);
+    try{localStorage.setItem("draft",json)}catch(e){}
+    const f=document.createElement("a");
+    f.href=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+    f.download="data.json";f.click();
+    draw();A.close();
+  };
+}
+</script>
+</body>
+</html>
